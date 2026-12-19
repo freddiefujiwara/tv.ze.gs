@@ -129,6 +129,62 @@ describe("get_remote_status", () => {
   });
 });
 
+describe("token state changes", () => {
+  // There is no sign-in or session on this panel: the only credential is
+  // the API token in browser storage, reported as a boolean. These tests
+  // pin that the tools always read the current token state and never
+  // return the token value itself.
+  it("reflects token removal and replacement instead of a stale state", async () => {
+    let token = "first-fixture-token";
+    const storage = { getItem: vi.fn(() => token) };
+    const tools = buildWebMcpTools({ doc: buildDoc(), storage });
+    const status = toolByName(tools, "get_remote_status");
+
+    const withToken = await status.execute();
+    expect(withToken.apiTokenSet).toBe(true);
+    expect(JSON.stringify(withToken)).not.toContain("first-fixture-token");
+
+    token = null;
+    expect((await status.execute()).apiTokenSet).toBe(false);
+
+    token = "second-fixture-token";
+    const replaced = await status.execute();
+    expect(replaced.apiTokenSet).toBe(true);
+    expect(JSON.stringify(replaced)).not.toContain("second-fixture-token");
+    expect(JSON.stringify(replaced)).not.toContain("first-fixture-token");
+  });
+
+  it("reports no token when storage is unavailable", async () => {
+    const storage = {
+      getItem: vi.fn(() => {
+        throw new Error("storage blocked");
+      }),
+    };
+    const result = await toolByName(buildWebMcpTools({ doc: buildDoc(), storage }), "get_remote_status").execute();
+    expect(result.apiTokenSet).toBe(false);
+    expect(result.buttonCount).toBe(7);
+  });
+
+  it("never includes the token or device ids in any tool output", async () => {
+    const storage = { getItem: vi.fn(() => "fixture-token-value") };
+    const tools = buildWebMcpTools({ doc: buildDoc(), storage });
+    for (const tool of tools) {
+      const result = await tool.execute({});
+      expect(JSON.stringify(result)).not.toContain("fixture-token-value");
+      expect(JSON.stringify(result)).not.toContain("device:tv");
+    }
+  });
+
+  it("lists button labels without a token but exposes no credential", async () => {
+    const storage = { getItem: vi.fn(() => null) };
+    const tools = buildWebMcpTools({ doc: buildDoc(), storage });
+    const listed = await toolByName(tools, "list_remote_buttons").execute({});
+    expect(listed.total).toBe(3);
+    expect(JSON.stringify(listed)).not.toContain("device:tv");
+    expect((await toolByName(tools, "get_remote_status").execute()).apiTokenSet).toBe(false);
+  });
+});
+
 describe("startup registration", () => {
   it("registers the tools when the browser supports WebMCP", async () => {
     const registered = [];
