@@ -43,6 +43,15 @@ Output:
 - Avoid dynamic imports for single-file output.
 - External API URLs are not inlined.
 
+## WebMCP tools
+The page registers read-only [WebMCP](https://developer.chrome.com/docs/ai/webmcp) tools, so an AI agent in the browser can read the remote panel without clicking.
+They never press a button or send a command to the TV.
+- `list_remote_buttons`: the remote buttons grouped as on screen, with the key each one sends (`group` filters by group name)
+- `get_remote_status`: whether the API token is saved in this browser, and how many buttons the panel has (the panel cannot know if the TV is on)
+
+Code: `src/webmcp.js` (shared helper) and `src/webmcp-tools.js` (tools).
+WebMCP is a Chrome origin trial: it works with the Chrome flag or an origin-trial token. Other browsers are not affected.
+
 ## Deploy
 CI should run:
 - `npm test`
