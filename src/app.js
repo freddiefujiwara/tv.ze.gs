@@ -5,6 +5,8 @@ import {
   replaceHostTokens,
 } from "./logic.js";
 import { bindTokenSettings, withApiToken } from "./token.js";
+import { registerWebMcpTools } from "./webmcp.js";
+import { buildWebMcpTools } from "./webmcp-tools.js";
 
 /**
  * @param {Document} doc
@@ -56,4 +58,5 @@ export const start = (doc = document, fetcher = fetch) => {
 export const bootstrapBrowser = (doc = document, fetcher = fetch) => {
   start(doc, withApiToken(fetcher));
   bindTokenSettings(doc);
+  registerWebMcpTools(buildWebMcpTools({ doc }));
 };
